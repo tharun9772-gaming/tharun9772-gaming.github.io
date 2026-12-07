@@ -1,0 +1,1696 @@
+
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BloxTube V2</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              400: '#60a5fa',
+              500: '#3b82f6',
+              600: '#2563eb',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      background-color: #09090b;
+      color: #f4f4f5;
+      overflow-x: hidden;
+    }
+
+    input[type="range"].volume-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      background: transparent;
+      cursor: pointer;
+    }
+    input[type="range"].volume-slider::-webkit-slider-runnable-track {
+      height: 4px;
+      border-radius: 9999px;
+      background: rgba(255, 255, 255, 0.25);
+    }
+    input[type="range"].volume-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: #ffffff;
+      margin-top: -4px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.5);
+      transition: transform 0.15s ease;
+    }
+    input[type="range"].volume-slider:hover::-webkit-slider-thumb {
+      transform: scale(1.2);
+    }
+
+    .timeline-container:hover .timeline-track {
+      height: 6px;
+    }
+    .timeline-container:hover .timeline-thumb {
+      transform: translate(-50%, -50%) scale(1);
+      opacity: 1;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+    .animate-spin-fast {
+      animation: spin 0.75s linear infinite;
+    }
+
+    body.iframe-mode {
+      overflow: hidden;
+      background-color: #000000;
+    }
+    body.iframe-mode #hub-header,
+    body.iframe-mode #video-info-section,
+    body.iframe-mode #library-section,
+    body.iframe-mode #your-videos-section,
+    body.iframe-mode #shortcuts-panel,
+    body.iframe-mode #hub-footer {
+      display: none !important;
+    }
+    body.iframe-mode #main-wrapper {
+      max-width: none !important;
+      padding: 0 !important;
+      margin: 0 !important;
+      width: 100vw !important;
+      height: 100vh !important;
+    }
+    body.iframe-mode #player-container {
+      width: 100vw !important;
+      height: 100vh !important;
+      aspect-ratio: auto !important;
+      border-radius: 0 !important;
+      border: none !important;
+      box-shadow: none !important;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between bg-zinc-950 text-zinc-100 antialiased selection:bg-blue-500/30 selection:text-blue-200">
+
+  <header id="hub-header" class="w-full border-b border-zinc-800/80 bg-zinc-950/80 backdrop-blur-md sticky top-0 z-30">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+      <a href="#00001" id="brand-home-link" class="flex items-center gap-3 group">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center shadow-lg shadow-blue-500/20 group-hover:scale-105 transition">
+          <svg class="w-5 h-5 text-white ml-0.5" fill="currentColor" viewBox="0 0 24 24">
+            <path d="M8 5v14l11-7z" />
+          </svg>
+        </div>
+        <div>
+          <span class="font-bold text-lg tracking-tight text-white">BloxTube V2</span>
+          <span class="hidden sm:inline-block ml-2 text-xs font-medium px-2 py-0.5 rounded-full bg-zinc-800 text-zinc-400 border border-zinc-700/60">Video Hub</span>
+        </div>
+      </a>
+
+      <div class="flex items-center gap-2">
+        <span id="header-video-count" class="text-xs font-medium px-2.5 py-1 rounded-lg bg-zinc-900 text-zinc-400 border border-zinc-800">
+          1 Video
+        </span>
+        <button id="toggle-shortcuts-btn" class="text-xs sm:text-sm font-medium text-zinc-400 hover:text-white px-3 py-1.5 rounded-lg hover:bg-zinc-800/80 transition flex items-center gap-1.5">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <rect x="2" y="6" width="20" height="12" rx="2" />
+            <path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M8 14h8" />
+          </svg>
+          <span class="hidden sm:inline">Shortcuts</span>
+        </button>
+      </div>
+    </div>
+  </header>
+  <main id="main-wrapper" class="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6">
+
+    <div id="toast-banner" class="fixed bottom-6 right-6 z-50 transform translate-y-20 opacity-0 pointer-events-none transition-all duration-300 flex items-center gap-2.5 bg-zinc-900/95 border border-zinc-700/80 text-zinc-100 px-4 py-3 rounded-xl shadow-2xl backdrop-blur-md text-sm font-medium">
+      <span id="toast-icon" class="text-blue-400">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+        </svg>
+      </span>
+      <span id="toast-message">Notification</span>
+    </div>
+
+    <section id="player-container" class="relative w-full aspect-video bg-black rounded-2xl overflow-hidden shadow-2xl shadow-black/80 border border-zinc-800/90 group select-none">
+    
+      <div id="youtube-stage" class="hidden relative w-full h-full bg-black">
+        <iframe
+          id="youtube-iframe"
+          class="w-full h-full border-0"
+          src=""
+          title="YouTube video player"
+          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+          allowfullscreen
+        ></iframe>
+
+        <button
+          id="yt-iframe-open-hub-btn"
+          title="Open in Full Hub"
+          class="hidden absolute top-3 right-3 z-30 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-zinc-950/85 hover:bg-zinc-900 text-white text-xs font-medium border border-white/15 shadow-lg backdrop-blur-md transition active:scale-95"
+        >
+          <span>Open in Hub</span>
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+          </svg>
+        </button>
+      </div>
+
+      <div id="custom-stage" class="relative w-full h-full bg-black">
+        <video 
+          id="video-element" 
+          class="w-full h-full object-contain cursor-pointer"
+          preload="metadata"
+          playsinline
+        ></video>
+
+        <div id="loading-overlay" class="absolute inset-0 bg-black/50 backdrop-blur-[2px] flex flex-col items-center justify-center z-20 transition-opacity duration-200">
+          <div class="w-12 h-12 rounded-full border-4 border-zinc-700 border-t-blue-500 animate-spin-fast"></div>
+          <p class="mt-3 text-sm font-medium text-zinc-300 tracking-wide">Loading stream...</p>
+        </div>
+
+        <div id="error-overlay" class="hidden absolute inset-0 bg-zinc-950/95 backdrop-blur-md flex flex-col items-center justify-center p-6 text-center z-30">
+          <div class="w-14 h-14 rounded-2xl bg-red-500/10 border border-red-500/30 flex items-center justify-center text-red-400 mb-4">
+            <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+            </svg>
+          </div>
+          <h3 class="text-lg font-semibold text-white mb-1">Unable to Play Video</h3>
+          <p id="error-description" class="text-sm text-zinc-400 max-w-md mb-5">
+            The video could not be loaded due to network restrictions, an invalid URL, or unsupported format.
+          </p>
+          <div class="flex flex-wrap items-center justify-center gap-3">
+            <button id="retry-btn" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-sm font-medium transition shadow-lg shadow-blue-600/20">
+              Retry Stream
+            </button>
+            <a id="fallback-external-link" href="#" target="_blank" rel="noopener noreferrer" class="px-4 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-sm font-medium transition border border-zinc-700">
+              Open Video in New Tab
+            </a>
+          </div>
+        </div>
+
+        <div id="center-play-overlay" class="absolute inset-0 flex items-center justify-center pointer-events-none z-10 transition-opacity duration-200">
+          <div id="center-play-badge" class="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-black/60 backdrop-blur-md border border-white/15 flex items-center justify-center text-white shadow-2xl transform transition-transform duration-200">
+            <svg class="w-8 h-8 sm:w-9 sm:h-9 ml-1" fill="currentColor" viewBox="0 0 24 24">
+              <path d="M8 5v14l11-7z" />
+            </svg>
+          </div>
+        </div>
+
+        <div id="controls-bar" class="absolute inset-x-0 bottom-0 z-20 bg-gradient-to-t from-black/95 via-black/70 to-transparent pt-12 pb-3 px-3 sm:px-5 transition-opacity duration-300 opacity-100">
+          
+          <div id="timeline-container" class="timeline-container relative w-full h-5 flex items-center cursor-pointer mb-1.5 group/timeline">
+            <div id="hover-tooltip" class="hidden absolute -top-8 -translate-x-1/2 px-2 py-0.5 rounded-md bg-zinc-900/95 border border-zinc-700 text-white text-xs font-medium pointer-events-none shadow-lg whitespace-nowrap">
+              00:00
+            </div>
+            
+            <div class="timeline-track relative w-full h-1 bg-white/20 rounded-full overflow-visible transition-all duration-150">
+              <div id="buffered-bar" class="absolute top-0 left-0 h-full bg-white/35 rounded-full pointer-events-none" style="width: 0%;"></div>
+              <div id="progress-bar" class="absolute top-0 left-0 h-full bg-blue-500 rounded-full pointer-events-none" style="width: 0%;"></div>
+              <div id="scrubber-thumb" class="timeline-thumb absolute top-1/2 w-3.5 h-3.5 bg-blue-400 border-2 border-white rounded-full shadow-md opacity-0 transform -translate-x-1/2 -translate-y-1/2 scale-75 transition-all duration-150 pointer-events-none" style="left: 0%;"></div>
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between gap-2">
+            
+            <div class="flex items-center gap-1 sm:gap-2">
+              
+              <button id="play-pause-btn" aria-label="Play or Pause" class="p-2 rounded-lg text-white hover:bg-white/10 active:scale-95 transition">
+                <svg id="icon-play" class="w-5 h-5 sm:w-6 sm:h-6" fill="currentColor" viewBox="0 0 24 24">
+                  <path d="M8 5v14l11-7z" />
+                </svg>
+                <svg id="icon-pause" class="w-5 h-5 sm:w-6 sm:h-6 hidden" fill="currentColor" viewBox="0 0 24 24">
+                  <path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z" />
+                </svg>
+              </button>
+
+              <button
+                id="iframe-newtab-btn"
+                aria-label="Open in New Tab"
+                title="Open in Full Video Hub (New Tab)"
+                class="hidden p-2 rounded-lg text-blue-400 hover:text-blue-300 hover:bg-white/10 active:scale-95 transition"
+              >
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+                </svg>
+              </button>
+
+              <button id="rewind-btn" aria-label="Rewind 10 seconds" title="Rewind 10s (Left Arrow)" class="p-2 rounded-lg text-zinc-200 hover:text-white hover:bg-white/10 active:scale-95 transition">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M12.066 11.2a1 1 0 000 1.6l5.334 4A1 1 0 0019 16V8a1 1 0 00-1.6-.8l-5.333 4zM4.066 11.2a1 1 0 000 1.6l5.334 4A1 1 0 0011 16V8a1 1 0 00-1.6-.8l-5.334 4z" />
+                </svg>
+              </button>
+
+              <button id="forward-btn" aria-label="Forward 10 seconds" title="Forward 10s (Right Arrow)" class="p-2 rounded-lg text-zinc-200 hover:text-white hover:bg-white/10 active:scale-95 transition">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M11.933 12.8a1 1 0 000-1.6L6.6 7.2A1 1 0 005 8v8a1 1 0 001.6.8l5.333-4zM19.933 12.8a1 1 0 000-1.6l-5.333-4A1 1 0 0013 8v8a1 1 0 001.6.8l5.333-4z" />
+                </svg>
+              </button>
+
+              <div class="flex items-center gap-1.5 group/vol">
+                <button id="mute-btn" aria-label="Mute or Unmute" title="Mute (M)" class="p-2 rounded-lg text-zinc-200 hover:text-white hover:bg-white/10 active:scale-95 transition">
+                  <svg id="vol-high" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
+                  </svg>
+                  <svg id="vol-low" class="w-5 h-5 hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
+                  </svg>
+                  <svg id="vol-mute" class="w-5 h-5 hidden text-red-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15zM17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2" />
+                  </svg>
+                </button>
+                <input 
+                  id="volume-slider" 
+                  type="range" 
+                  min="0" 
+                  max="1" 
+                  step="0.02" 
+                  value="1" 
+                  aria-label="Volume"
+                  class="volume-slider w-14 sm:w-20 hidden sm:block"
+                />
+              </div>
+
+              <div class="text-xs sm:text-sm font-medium text-zinc-300 tabular-nums pl-1">
+                <span id="current-time">00:00</span>
+                <span class="text-zinc-500 mx-1">/</span>
+                <span id="total-duration" class="text-zinc-400">00:00</span>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-1 sm:gap-2">
+              <div class="relative">
+                <button id="speed-btn" aria-label="Playback Speed" title="Playback Speed" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold text-zinc-200 hover:text-white hover:bg-white/10 transition">
+                  1x
+                </button>
+                <div id="speed-menu" class="hidden absolute bottom-full right-0 mb-2 w-24 rounded-xl bg-zinc-900/95 border border-zinc-700/80 shadow-xl backdrop-blur-md py-1 z-30">
+                  <button data-speed="0.5" class="speed-option w-full text-left px-3 py-1.5 text-xs text-zinc-300 hover:bg-white/10 hover:text-white transition">0.5x</button>
+                  <button data-speed="0.75" class="speed-option w-full text-left px-3 py-1.5 text-xs text-zinc-300 hover:bg-white/10 hover:text-white transition">0.75x</button>
+                  <button data-speed="1" class="speed-option w-full text-left px-3 py-1.5 text-xs text-blue-400 font-semibold bg-blue-500/10 hover:bg-white/10 transition">1x (Normal)</button>
+                  <button data-speed="1.25" class="speed-option w-full text-left px-3 py-1.5 text-xs text-zinc-300 hover:bg-white/10 hover:text-white transition">1.25x</button>
+                  <button data-speed="1.5" class="speed-option w-full text-left px-3 py-1.5 text-xs text-zinc-300 hover:bg-white/10 hover:text-white transition">1.5x</button>
+                  <button data-speed="2" class="speed-option w-full text-left px-3 py-1.5 text-xs text-zinc-300 hover:bg-white/10 hover:text-white transition">2x</button>
+                </div>
+              </div>
+
+              <button id="pip-btn" aria-label="Picture in Picture" title="Picture-in-Picture" class="p-2 rounded-lg text-zinc-200 hover:text-white hover:bg-white/10 active:scale-95 transition">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <rect x="2" y="4" width="20" height="16" rx="2" />
+                  <rect x="12" y="11" width="8" height="6" rx="1" fill="currentColor" />
+                </svg>
+              </button>
+
+              <button id="fullscreen-btn" aria-label="Fullscreen" title="Fullscreen (F)" class="p-2 rounded-lg text-zinc-200 hover:text-white hover:bg-white/10 active:scale-95 transition">
+                <svg id="fs-enter" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4" />
+                </svg>
+                <svg id="fs-exit" class="w-5 h-5 hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M9 9V4.5M9 9H4.5M9 9L3.75 3.75M9 15v4.5M9 15H4.5M9 15l-5.25 5.25M15 9h4.5M15 9V4.5M15 9l5.25-5.25M15 15h4.5M15 15v4.5m0-4.5l5.25 5.25" />
+                </svg>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="video-info-section" class="bg-zinc-900/70 border border-zinc-800/80 rounded-2xl p-5 sm:p-6 backdrop-blur-md shadow-xl">
+      <div class="flex flex-col lg:flex-row lg:items-start justify-between gap-5">
+        <div class="space-y-2 min-w-0 flex-1">
+          <div class="flex flex-wrap items-center gap-2">
+            <span id="video-id-badge" class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-mono font-semibold bg-zinc-800 text-zinc-200 border border-zinc-700">
+              #00000
+            </span>
+            <span id="source-badge" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-500/10 text-blue-400 border border-blue-500/20">
+              <span class="w-1.5 h-1.5 rounded-full bg-blue-400"></span>
+              Custom Source
+            </span>
+            <span id="resolution-badge" class="hidden px-2.5 py-0.5 rounded-full text-xs font-medium bg-zinc-800 text-zinc-300 border border-zinc-700/60">
+              HD
+            </span>
+          </div>
+
+          <h1 id="video-title" class="text-lg sm:text-2xl font-bold text-white tracking-tight">
+            Introduction To Bloxcraft UBG - 13K Unblocked Games!
+          </h1>
+          <p id="video-description" class="text-sm text-zinc-400 leading-relaxed max-w-3xl">
+            Official introduction and showcase for Bloxcraft UBG featuring 13,000+ unblocked games.
+          </p>
+        </div>
+
+        <div class="flex flex-col sm:flex-row lg:flex-col items-stretch sm:items-center lg:items-end gap-3 shrink-0">
+          
+          <div id="mode-switcher-container" class="hidden items-center bg-zinc-950 p-1 rounded-xl border border-zinc-800">
+            <button id="mode-youtube-btn" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1.5">
+              <svg class="w-3.5 h-3.5 text-red-500" fill="currentColor" viewBox="0 0 24 24">
+                <path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/>
+              </svg>
+              <span>YouTube</span>
+            </button>
+            <button id="mode-custom-btn" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1.5">
+              <svg class="w-3.5 h-3.5 text-blue-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z" />
+                <path stroke-linecap="round" stroke-linejoin="round" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+              <span>Custom</span>
+            </button>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="copy-link-btn" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700/90 text-zinc-200 text-xs sm:text-sm font-medium border border-zinc-700/80 transition active:scale-95">
+              <svg class="w-4 h-4 text-zinc-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+              </svg>
+              <span>Copy Direct Link</span>
+            </button>
+
+            <button id="open-iframe-view-btn" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-blue-600/15 hover:bg-blue-600/25 text-blue-400 text-xs sm:text-sm font-medium border border-blue-500/30 transition active:scale-95">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4" />
+              </svg>
+              <span>Iframe View</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="library-section" class="space-y-4">
+      <div class="flex items-center justify-between">
+        <div>
+          <h2 class="text-base sm:text-lg font-bold text-white tracking-tight">Video Library</h2>
+          <p class="text-xs text-zinc-400">Select a video below or navigate directly using <code class="text-zinc-300 bg-zinc-900 px-1.5 py-0.5 rounded border border-zinc-800">/#00001</code></p>
+        </div>
+      </div>
+
+      <div id="video-library-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+      </div>
+    </section>
+
+    <section id="your-videos-section" class="pt-6 border-t border-zinc-800/90 space-y-5">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="space-y-1">
+          <div class="flex items-center gap-2.5">
+            <h2 class="text-base sm:text-lg font-bold text-white tracking-tight">Your Videos</h2>
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-indigo-500/10 text-indigo-400 border border-indigo-500/25">
+              <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+              </svg>
+              Private &bull; Only You Can See
+            </span>
+          </div>
+          <p class="text-xs text-zinc-400">
+            Add your own YouTube links, direct video URLs, or local video files stored privately in your browser.
+          </p>
+        </div>
+
+        <button
+          id="toggle-add-personal-btn"
+          type="button"
+          class="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs sm:text-sm font-semibold shadow-lg shadow-indigo-600/20 transition active:scale-95 shrink-0"
+        >
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+          </svg>
+          <span>Add Video</span>
+        </button>
+      </div>
+
+      <div id="add-personal-panel" class="hidden bg-zinc-900/80 border border-zinc-800 rounded-2xl p-5 sm:p-6 shadow-xl space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <span class="text-xs font-semibold uppercase tracking-wider text-zinc-400">Choose Source Type</span>
+
+          <div class="inline-flex items-center bg-zinc-950 p-1 rounded-xl border border-zinc-800 self-start">
+            <button
+              id="personal-type-youtube-btn"
+              type="button"
+              class="px-4 py-1.5 rounded-lg text-xs font-semibold transition bg-zinc-800 text-white shadow"
+            >YouTube</button>
+            <button
+              id="personal-type-custom-btn"
+              type="button"
+              class="px-4 py-1.5 rounded-lg text-xs font-semibold transition text-zinc-400 hover:text-white"
+            >Custom</button>
+            <button
+              id="personal-type-upload-btn"
+              type="button"
+              class="px-4 py-1.5 rounded-lg text-xs font-semibold transition text-zinc-400 hover:text-white"
+            >Upload</button>
+          </div>
+        </div>
+        <form id="add-personal-form" class="space-y-4">
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div class="space-y-1.5">
+              <label for="personal-title-input" class="block text-xs font-medium text-zinc-300">
+                Title <span class="text-zinc-500">(optional)</span>
+              </label>
+              <input
+                id="personal-title-input"
+                type="text"
+                placeholder="Enter a custom video title..."
+                class="w-full px-3.5 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-indigo-500 transition"
+              />
+            </div>
+
+            <div id="personal-input-youtube-group" class="space-y-1.5">
+              <label for="personal-youtube-input" class="block text-xs font-medium text-zinc-300">
+                YouTube Link or Video ID
+              </label>
+              <input
+                id="personal-youtube-input"
+                type="text"
+                placeholder="https://www.youtube.com/watch?v=... or 11-char ID"
+                class="w-full px-3.5 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-red-500 transition"
+              />
+            </div>
+
+            <div id="personal-input-custom-group" class="hidden space-y-1.5">
+              <label for="personal-custom-input" class="block text-xs font-medium text-zinc-300">
+                Direct Video URL (.mp4, .webm, .ogg, etc.)
+              </label>
+              <input
+                id="personal-custom-input"
+                type="url"
+                placeholder="https://example.com/my-video.mp4"
+                class="w-full px-3.5 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-blue-500 transition"
+              />
+            </div>
+
+            <div id="personal-input-upload-group" class="hidden space-y-1.5">
+              <label for="personal-upload-input" class="block text-xs font-medium text-zinc-300">
+                Select Video File (.mp4, .webm, .mkv, .mov, etc.)
+              </label>
+              <label
+                for="personal-upload-input"
+                id="personal-dropzone"
+                class="flex items-center justify-between gap-3 w-full px-3.5 py-2.5 rounded-xl bg-zinc-950 border border-dashed border-zinc-700 hover:border-indigo-500 cursor-pointer transition"
+              >
+                <span id="personal-upload-filename" class="text-sm text-zinc-400 truncate">
+                  Choose or drop a video file...
+                </span>
+                <span class="px-2.5 py-1 rounded-lg bg-zinc-800 text-zinc-200 text-xs font-medium shrink-0">
+                  Browse
+                </span>
+                <input
+                  id="personal-upload-input"
+                  type="file"
+                  accept="video/*,.mp4,.webm,.mkv,.mov,.ogg,.avi"
+                  class="hidden"
+                />
+              </label>
+            </div>
+          </div>
+
+          <div class="flex items-center justify-end gap-2 pt-1">
+            <button
+              id="cancel-add-personal-btn"
+              type="button"
+              class="px-4 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-300 text-xs sm:text-sm font-medium transition"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs sm:text-sm font-semibold shadow-lg shadow-indigo-600/20 transition active:scale-95"
+            >
+              Save to Your Videos
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <div id="your-videos-empty" class="bg-zinc-900/40 border border-dashed border-zinc-800 rounded-2xl p-8 text-center space-y-2">
+        <p class="text-sm font-medium text-zinc-300">No personal videos added yet</p>
+        <p class="text-xs text-zinc-500 max-w-md mx-auto">
+          Click <span class="text-indigo-400 font-medium">+ Add Video</span> above to add a YouTube link, a direct Custom video URL, or Upload a video file from your device.
+        </p>
+      </div>
+
+      <div id="your-videos-grid" class="hidden grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+      </div>
+    </section>
+
+    <section id="shortcuts-panel" class="hidden bg-zinc-900/60 border border-zinc-800/80 rounded-2xl p-5 backdrop-blur-md">
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="text-sm font-semibold text-white">Keyboard Shortcuts</h3>
+        <button id="close-shortcuts-btn" class="text-zinc-400 hover:text-white text-xs">Close</button>
+      </div>
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+        <div class="flex items-center justify-between bg-zinc-950/70 px-3 py-2 rounded-lg border border-zinc-800/80">
+          <span class="text-zinc-400">Play / Pause</span>
+          <kbd class="px-2 py-0.5 bg-zinc-800 text-zinc-200 rounded font-mono">Space</kbd>
+        </div>
+        <div class="flex items-center justify-between bg-zinc-950/70 px-3 py-2 rounded-lg border border-zinc-800/80">
+          <span class="text-zinc-400">Seek ±10s</span>
+          <kbd class="px-2 py-0.5 bg-zinc-800 text-zinc-200 rounded font-mono">← / →</kbd>
+        </div>
+        <div class="flex items-center justify-between bg-zinc-950/70 px-3 py-2 rounded-lg border border-zinc-800/80">
+          <span class="text-zinc-400">Mute / Unmute</span>
+          <kbd class="px-2 py-0.5 bg-zinc-800 text-zinc-200 rounded font-mono">M</kbd>
+        </div>
+        <div class="flex items-center justify-between bg-zinc-950/70 px-3 py-2 rounded-lg border border-zinc-800/80">
+          <span class="text-zinc-400">Fullscreen</span>
+          <kbd class="px-2 py-0.5 bg-zinc-800 text-zinc-200 rounded font-mono">F</kbd>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer id="hub-footer" class="w-full border-t border-zinc-900 py-5 text-center text-xs text-zinc-500">
+    BloxTube, Bloxcraft Studios, Tharu9772Gaing, Bloxcraft UBG &bull; Hash Routing Enabled (<span class="font-mono text-zinc-400">/#00001</span>)
+  </footer>
+
+  <textarea id="clipboard-helper" class="sr-only" aria-hidden="true"></textarea>
+
+  <script>
+    /**
+     * ============================================================================
+     * Yo Devs Updated Vids Here
+     * ============================================================================
+     */
+    const VIDEOS = [
+      {
+        id: "00001",
+        title: "Introduction To Bloxcraft UBG - 13K Unblocked Games!",
+        description: "Official introduction and showcase for Bloxcraft UBG.",
+        youtubeId: null, // abc123XYZ is an example btw it cannot be that!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+        customUrl: "https://github.com/tharun9772/big-assets/raw/refs/heads/main/Introduction%20To%20Bloxcraft%20UBG%20-%2013K%20Unblocked%20Games!.mp4"
+      }
+
+    ];
+
+    document.addEventListener('DOMContentLoaded', () => {
+      const playerContainer = document.getElementById('player-container');
+      const youtubeStage = document.getElementById('youtube-stage');
+      const youtubeIframe = document.getElementById('youtube-iframe');
+      const ytIframeOpenHubBtn = document.getElementById('yt-iframe-open-hub-btn');
+      const customStage = document.getElementById('custom-stage');
+      const video = document.getElementById('video-element');
+      const loadingOverlay = document.getElementById('loading-overlay');
+      const errorOverlay = document.getElementById('error-overlay');
+      const errorDescription = document.getElementById('error-description');
+      const retryBtn = document.getElementById('retry-btn');
+      const fallbackExternalLink = document.getElementById('fallback-external-link');
+      const centerPlayOverlay = document.getElementById('center-play-overlay');
+      const controlsBar = document.getElementById('controls-bar');
+      const timelineContainer = document.getElementById('timeline-container');
+      const bufferedBar = document.getElementById('buffered-bar');
+      const progressBar = document.getElementById('progress-bar');
+      const scrubberThumb = document.getElementById('scrubber-thumb');
+      const hoverTooltip = document.getElementById('hover-tooltip');
+      const playPauseBtn = document.getElementById('play-pause-btn');
+      const iconPlay = document.getElementById('icon-play');
+      const iconPause = document.getElementById('icon-pause');
+      const iframeNewtabBtn = document.getElementById('iframe-newtab-btn');
+      const rewindBtn = document.getElementById('rewind-btn');
+      const forwardBtn = document.getElementById('forward-btn');
+      const muteBtn = document.getElementById('mute-btn');
+      const volHigh = document.getElementById('vol-high');
+      const volLow = document.getElementById('vol-low');
+      const volMute = document.getElementById('vol-mute');
+      const volumeSlider = document.getElementById('volume-slider');
+      const currentTimeEl = document.getElementById('current-time');
+      const totalDurationEl = document.getElementById('total-duration');
+      const speedBtn = document.getElementById('speed-btn');
+      const speedMenu = document.getElementById('speed-menu');
+      const speedOptions = document.querySelectorAll('.speed-option');
+      const pipBtn = document.getElementById('pip-btn');
+      const fullscreenBtn = document.getElementById('fullscreen-btn');
+      const fsEnter = document.getElementById('fs-enter');
+      const fsExit = document.getElementById('fs-exit');
+      const headerVideoCount = document.getElementById('header-video-count');
+      const videoIdBadge = document.getElementById('video-id-badge');
+      const sourceBadge = document.getElementById('source-badge');
+      const resolutionBadge = document.getElementById('resolution-badge');
+      const videoTitleEl = document.getElementById('video-title');
+      const videoDescriptionEl = document.getElementById('video-description');
+      const modeSwitcherContainer = document.getElementById('mode-switcher-container');
+      const modeYoutubeBtn = document.getElementById('mode-youtube-btn');
+      const modeCustomBtn = document.getElementById('mode-custom-btn');
+      const copyLinkBtn = document.getElementById('copy-link-btn');
+      const openIframeViewBtn = document.getElementById('open-iframe-view-btn');
+      const videoLibraryGrid = document.getElementById('video-library-grid');
+      const toggleAddPersonalBtn = document.getElementById('toggle-add-personal-btn');
+      const addPersonalPanel = document.getElementById('add-personal-panel');
+      const cancelAddPersonalBtn = document.getElementById('cancel-add-personal-btn');
+      const addPersonalForm = document.getElementById('add-personal-form');
+      const personalTypeYoutubeBtn = document.getElementById('personal-type-youtube-btn');
+      const personalTypeCustomBtn = document.getElementById('personal-type-custom-btn');
+      const personalTypeUploadBtn = document.getElementById('personal-type-upload-btn');
+      const personalTitleInput = document.getElementById('personal-title-input');
+      const personalInputYoutubeGroup = document.getElementById('personal-input-youtube-group');
+      const personalInputCustomGroup = document.getElementById('personal-input-custom-group');
+      const personalInputUploadGroup = document.getElementById('personal-input-upload-group');
+      const personalYoutubeInput = document.getElementById('personal-youtube-input');
+      const personalCustomInput = document.getElementById('personal-custom-input');
+      const personalUploadInput = document.getElementById('personal-upload-input');
+      const personalDropzone = document.getElementById('personal-dropzone');
+      const personalUploadFilename = document.getElementById('personal-upload-filename');
+      const yourVideosEmpty = document.getElementById('your-videos-empty');
+      const yourVideosGrid = document.getElementById('your-videos-grid');
+      const toggleShortcutsBtn = document.getElementById('toggle-shortcuts-btn');
+      const closeShortcutsBtn = document.getElementById('close-shortcuts-btn');
+      const shortcutsPanel = document.getElementById('shortcuts-panel');
+      const toastBanner = document.getElementById('toast-banner');
+      const toastMessage = document.getElementById('toast-message');
+      const clipboardHelper = document.getElementById('clipboard-helper');
+
+      let activeVideo = VIDEOS[0];
+      let activeIsPersonal = false;
+      let activeMode = 'custom'; 
+      let isIframeView = false;
+      let isScrubbing = false;
+      let hideControlsTimeout = null;
+      let toastTimeout = null;
+
+      const PERSONAL_STORAGE_KEY = 'streamview_your_videos_v1';
+      let personalVideos = [];
+      let personalFormType = 'youtube'; 
+      let selectedUploadFile = null;
+      const uploadObjectUrls = new Map();
+
+
+      function openUploadsDB() {
+        return new Promise((resolve, reject) => {
+          if (!window.indexedDB) {
+            reject(new Error('IndexedDB unavailable'));
+            return;
+          }
+          const req = indexedDB.open('StreamViewPersonalUploads', 1);
+          req.onupgradeneeded = (e) => {
+            const db = e.target.result;
+            if (!db.objectStoreNames.contains('files')) {
+              db.createObjectStore('files');
+            }
+          };
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => reject(req.error);
+        });
+      }
+
+      async function saveUploadedBlob(id, fileBlob) {
+        try {
+          const db = await openUploadsDB();
+          return new Promise((resolve, reject) => {
+            const tx = db.transaction('files', 'readwrite');
+            tx.objectStore('files').put(fileBlob, id);
+            tx.oncomplete = () => resolve(true);
+            tx.onerror = () => reject(tx.error);
+          });
+        } catch (err) {
+          console.warn('Could not persist uploaded file to IndexedDB:', err);
+          return false;
+        }
+      }
+
+      async function getUploadedBlob(id) {
+        try {
+          const db = await openUploadsDB();
+          return new Promise((resolve, reject) => {
+            const tx = db.transaction('files', 'readonly');
+            const req = tx.objectStore('files').get(id);
+            req.onsuccess = () => resolve(req.result || null);
+            req.onerror = () => reject(req.error);
+          });
+        } catch (err) {
+          return null;
+        }
+      }
+
+      async function deleteUploadedBlob(id) {
+        try {
+          const db = await openUploadsDB();
+          return new Promise((resolve) => {
+            const tx = db.transaction('files', 'readwrite');
+            tx.objectStore('files').delete(id);
+            tx.oncomplete = () => resolve(true);
+            tx.onerror = () => resolve(false);
+          });
+        } catch (err) {
+          return false;
+        }
+      }
+
+
+      function loadPersonalVideosFromStorage() {
+        try {
+          const raw = localStorage.getItem(PERSONAL_STORAGE_KEY);
+          const parsed = raw ? JSON.parse(raw) : [];
+          personalVideos = Array.isArray(parsed) ? parsed : [];
+        } catch (err) {
+          personalVideos = [];
+        }
+      }
+
+      function savePersonalVideosToStorage() {
+        try {
+          localStorage.setItem(PERSONAL_STORAGE_KEY, JSON.stringify(personalVideos));
+        } catch (err) {
+          console.warn('Unable to save personal videos to localStorage:', err);
+        }
+      }
+
+      function extractYouTubeId(input) {
+        const trimmed = (input || '').trim();
+        if (!trimmed) return null;
+        if (/^[a-zA-Z0-9_-]{11}$/.test(trimmed)) return trimmed;
+
+        const patterns = [
+          /(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/embed\/|youtube\.com\/v\/|youtube\.com\/shorts\/)([a-zA-Z0-9_-]{11})/,
+          /[?&]v=([a-zA-Z0-9_-]{11})/
+        ];
+        for (const pattern of patterns) {
+          const match = trimmed.match(pattern);
+          if (match && match[1]) return match[1];
+        }
+        return null;
+      }
+      
+      function parseHashRoute() {
+        const rawHash = window.location.hash || '';
+      
+        const withoutHash = rawHash.startsWith('#') ? rawHash.slice(1) : rawHash;
+
+        const qIndex = withoutHash.indexOf('?');
+        const rawIdPart = qIndex === -1 ? withoutHash : withoutHash.slice(0, qIndex);
+        const rawQueryPart = qIndex === -1 ? '' : withoutHash.slice(qIndex + 1);
+
+        const params = new URLSearchParams(rawQueryPart);
+        const requestedMode = (params.get('mode') || '').toLowerCase();
+        const viewParam = (params.get('view') || '').toLowerCase();
+        const iframeRequested = viewParam === 'iframe';
+
+        let matchedVideo = null;
+        let isPersonal = false;
+        const cleanId = rawIdPart.trim();
+
+        if (cleanId.length > 0) {
+          const personalMatch = personalVideos.find(v => v.id === cleanId);
+          if (personalMatch) {
+            matchedVideo = personalMatch;
+            isPersonal = true;
+          } else {
+            matchedVideo = VIDEOS.find(v => v.id === cleanId);
+            if (!matchedVideo && /^\d+$/.test(cleanId)) {
+              const numericTarget = parseInt(cleanId, 10);
+              matchedVideo = VIDEOS.find(v => /^\d+$/.test(v.id) && parseInt(v.id, 10) === numericTarget);
+            }
+          }
+        }
+
+        if (!matchedVideo) {
+          matchedVideo = VIDEOS[0];
+          isPersonal = false;
+        }
+
+        const hasYoutube = Boolean(matchedVideo.youtubeId && matchedVideo.youtubeId.trim());
+        const hasCustom = Boolean((matchedVideo.customUrl && matchedVideo.customUrl.trim()) || matchedVideo.sourceType === 'upload');
+
+        let resolvedMode = 'custom';
+        if (hasYoutube && hasCustom) {
+          resolvedMode = requestedMode === 'custom' ? 'custom' : 'youtube';
+        } else if (hasYoutube) {
+          resolvedMode = 'youtube';
+        } else {
+          resolvedMode = 'custom';
+        }
+
+        return {
+          video: matchedVideo,
+          isPersonal,
+          mode: resolvedMode,
+          isIframe: iframeRequested,
+          explicitModeParam: requestedMode === 'custom'
+        };
+      }
+
+
+      function buildHashString(videoId, mode, iframeView, hasBothModes) {
+        const searchParams = new URLSearchParams();
+        if (hasBothModes && mode === 'custom') {
+          searchParams.set('mode', 'custom');
+        }
+        if (iframeView) {
+          searchParams.set('view', 'iframe');
+        }
+        const qs = searchParams.toString();
+        return `#${videoId}${qs ? '?' + qs : ''}`;
+      }
+
+  
+      function formatTime(seconds) {
+        if (!isFinite(seconds) || isNaN(seconds) || seconds < 0) return '00:00';
+        const hrs = Math.floor(seconds / 3600);
+        const mins = Math.floor((seconds % 3600) / 60);
+        const secs = Math.floor(seconds % 60);
+        if (hrs > 0) {
+          return `${hrs}:${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+        }
+        return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+      }
+
+
+      function showToast(message) {
+        toastMessage.textContent = message;
+        toastBanner.classList.remove('translate-y-20', 'opacity-0');
+        toastBanner.classList.add('translate-y-0', 'opacity-100');
+        clearTimeout(toastTimeout);
+        toastTimeout = setTimeout(() => {
+          toastBanner.classList.remove('translate-y-0', 'opacity-100');
+          toastBanner.classList.add('translate-y-20', 'opacity-0');
+        }, 2600);
+      }
+
+ 
+      function renderLibraryGrid() {
+        headerVideoCount.textContent = `${VIDEOS.length} ${VIDEOS.length === 1 ? 'Video' : 'Videos'}`;
+        videoLibraryGrid.innerHTML = '';
+
+        VIDEOS.forEach((item) => {
+          const isSelected = !activeIsPersonal && item.id === activeVideo.id;
+          const hasYt = Boolean(item.youtubeId && item.youtubeId.trim());
+          const hasCustom = Boolean(item.customUrl && item.customUrl.trim());
+
+          const card = document.createElement('button');
+          card.type = 'button';
+          card.className = `text-left group rounded-2xl p-4 border transition-all flex flex-col justify-between gap-3 ${
+            isSelected
+              ? 'bg-zinc-900 border-blue-500/60 shadow-lg shadow-blue-500/10'
+              : 'bg-zinc-900/50 hover:bg-zinc-900 border-zinc-800/80 hover:border-zinc-700'
+          }`;
+
+          const thumbHtml = hasYt
+            ? `<img src="https://img.youtube.com/vi/${item.youtubeId}/mqdefault.jpg" alt="${item.title}" class="w-full h-full object-cover opacity-85 group-hover:opacity-100 transition" onerror="this.style.display='none'" />`
+            : `<div class="w-full h-full bg-gradient-to-br from-zinc-800 via-zinc-900 to-black flex items-center justify-center">
+                 <div class="w-11 h-11 rounded-full bg-blue-500/15 border border-blue-500/30 flex items-center justify-center text-blue-400 group-hover:scale-110 transition">
+                   <svg class="w-5 h-5 ml-0.5" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z" /></svg>
+                 </div>
+               </div>`;
+
+          let badgesHtml = `<span class="px-2 py-0.5 rounded-md text-[11px] font-mono font-semibold bg-zinc-950 text-zinc-300 border border-zinc-800">#${item.id}</span>`;
+          if (hasYt) {
+            badgesHtml += `<span class="px-2 py-0.5 rounded-md text-[11px] font-medium bg-red-500/10 text-red-400 border border-red-500/20">YouTube</span>`;
+          }
+          if (hasCustom) {
+            badgesHtml += `<span class="px-2 py-0.5 rounded-md text-[11px] font-medium bg-blue-500/10 text-blue-400 border border-blue-500/20">Custom</span>`;
+          }
+
+          card.innerHTML = `
+            <div class="w-full aspect-video rounded-xl overflow-hidden bg-black border border-zinc-800/90 relative">
+              ${thumbHtml}
+              ${isSelected ? '<span class="absolute top-2 right-2 px-2 py-0.5 rounded-md text-[10px] font-semibold uppercase tracking-wider bg-blue-600 text-white shadow">Playing</span>' : ''}
+            </div>
+            <div class="space-y-1.5">
+              <div class="flex flex-wrap items-center gap-1.5">
+                ${badgesHtml}
+              </div>
+              <h3 class="font-semibold text-sm text-white group-hover:text-blue-400 transition line-clamp-1">
+                ${item.title}
+              </h3>
+              <p class="text-xs text-zinc-400 line-clamp-2">
+                ${item.description || ''}
+              </p>
+            </div>
+          `;
+
+          card.addEventListener('click', () => {
+            window.location.hash = `#${item.id}`;
+          });
+
+          videoLibraryGrid.appendChild(card);
+        });
+      }
+
+      function renderYourVideosGrid() {
+        if (personalVideos.length === 0) {
+          yourVideosEmpty.classList.remove('hidden');
+          yourVideosGrid.classList.add('hidden');
+          yourVideosGrid.classList.remove('grid');
+          yourVideosGrid.innerHTML = '';
+          return;
+        }
+
+        yourVideosEmpty.classList.add('hidden');
+        yourVideosGrid.classList.remove('hidden');
+        yourVideosGrid.classList.add('grid');
+        yourVideosGrid.innerHTML = '';
+
+        personalVideos.forEach((item) => {
+          const isSelected = activeIsPersonal && item.id === activeVideo.id;
+          const typeLabel = item.sourceType === 'youtube' ? 'YouTube' : item.sourceType === 'upload' ? 'Upload' : 'Custom';
+          const badgeClass =
+            item.sourceType === 'youtube'
+              ? 'bg-red-500/10 text-red-400 border-red-500/20'
+              : item.sourceType === 'upload'
+              ? 'bg-indigo-500/10 text-indigo-400 border-indigo-500/20'
+              : 'bg-blue-500/10 text-blue-400 border-blue-500/20';
+
+          const thumbHtml =
+            item.sourceType === 'youtube' && item.youtubeId
+              ? `<img src="https://img.youtube.com/vi/${item.youtubeId}/mqdefault.jpg" alt="${item.title}" class="w-full h-full object-cover opacity-85 group-hover:opacity-100 transition" onerror="this.style.display='none'" />`
+              : `<div class="w-full h-full bg-gradient-to-br from-zinc-800 via-zinc-900 to-black flex items-center justify-center">
+                   <div class="w-11 h-11 rounded-full bg-indigo-500/15 border border-indigo-500/30 flex items-center justify-center text-indigo-400 group-hover:scale-110 transition">
+                     <svg class="w-5 h-5 ml-0.5" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z" /></svg>
+                   </div>
+                 </div>`;
+
+          const cardWrapper = document.createElement('div');
+          cardWrapper.className = `relative group rounded-2xl p-4 border transition-all flex flex-col justify-between gap-3 cursor-pointer ${
+            isSelected
+              ? 'bg-zinc-900 border-indigo-500/70 shadow-lg shadow-indigo-500/10'
+              : 'bg-zinc-900/50 hover:bg-zinc-900 border-zinc-800/80 hover:border-zinc-700'
+          }`;
+
+          cardWrapper.innerHTML = `
+            <div class="w-full aspect-video rounded-xl overflow-hidden bg-black border border-zinc-800/90 relative">
+              ${thumbHtml}
+              ${isSelected ? '<span class="absolute top-2 left-2 px-2 py-0.5 rounded-md text-[10px] font-semibold uppercase tracking-wider bg-indigo-600 text-white shadow">Playing</span>' : ''}
+              <button
+                type="button"
+                data-delete-id="${item.id}"
+                title="Remove from Your Videos"
+                aria-label="Remove video"
+                class="delete-personal-btn absolute top-2 right-2 w-7 h-7 rounded-lg bg-zinc-950/85 hover:bg-red-600 text-zinc-300 hover:text-white border border-white/10 flex items-center justify-center transition shadow-md z-10"
+              >
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+              </button>
+            </div>
+            <div class="space-y-1.5">
+              <div class="flex items-center justify-between gap-2">
+                <span class="px-2 py-0.5 rounded-md text-[11px] font-medium border ${badgeClass}">
+                  ${typeLabel}
+                </span>
+                <span class="text-[11px] text-zinc-500 truncate max-w-[160px]">
+                  ${item.subtitle || ''}
+                </span>
+              </div>
+              <h3 class="font-semibold text-sm text-white group-hover:text-indigo-400 transition line-clamp-1">
+                ${item.title}
+              </h3>
+            </div>
+          `;
+
+          cardWrapper.addEventListener('click', (e) => {
+            if (e.target.closest('.delete-personal-btn')) return;
+            window.location.hash = `#${item.id}`;
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          });
+
+          const deleteBtn = cardWrapper.querySelector('.delete-personal-btn');
+          deleteBtn.addEventListener('click', async (e) => {
+            e.stopPropagation();
+            await removePersonalVideo(item.id);
+          });
+
+          yourVideosGrid.appendChild(cardWrapper);
+        });
+      }
+
+      async function removePersonalVideo(id) {
+        const idx = personalVideos.findIndex(v => v.id === id);
+        if (idx === -1) return;
+        const removed = personalVideos[idx];
+        personalVideos.splice(idx, 1);
+        savePersonalVideosToStorage();
+
+        if (uploadObjectUrls.has(id)) {
+          URL.revokeObjectURL(uploadObjectUrls.get(id));
+          uploadObjectUrls.delete(id);
+        }
+        if (removed.sourceType === 'upload') {
+          await deleteUploadedBlob(id);
+        }
+
+        showToast(`Removed "${removed.title}"`);
+
+        if (activeIsPersonal && activeVideo.id === id) {
+          window.location.hash = '#00001';
+        } else {
+          renderYourVideosGrid();
+        }
+      }
+
+ 
+      async function resolveUploadStreamUrl(videoObj) {
+        if (uploadObjectUrls.has(videoObj.id)) {
+          return uploadObjectUrls.get(videoObj.id);
+        }
+        const blob = await getUploadedBlob(videoObj.id);
+        if (blob) {
+          const objUrl = URL.createObjectURL(blob);
+          uploadObjectUrls.set(videoObj.id, objUrl);
+          return objUrl;
+        }
+        return null;
+      }
+
+
+      async function applyRouteState() {
+        const { video: targetVideo, isPersonal, mode, isIframe } = parseHashRoute();
+        const videoChanged = !activeVideo || activeVideo.id !== targetVideo.id;
+        const modeChanged = activeMode !== mode;
+
+        activeVideo = targetVideo;
+        activeIsPersonal = isPersonal;
+        activeMode = mode;
+        isIframeView = isIframe;
+
+        const hasYt = Boolean(activeVideo.youtubeId && activeVideo.youtubeId.trim());
+        const hasCustom = Boolean((activeVideo.customUrl && activeVideo.customUrl.trim()) || activeVideo.sourceType === 'upload');
+        const hasBothModes = hasYt && hasCustom;
+
+        if (isIframeView) {
+          document.body.classList.add('iframe-mode');
+          iframeNewtabBtn.classList.remove('hidden');
+          ytIframeOpenHubBtn.classList.remove('hidden');
+        } else {
+          document.body.classList.remove('iframe-mode');
+          iframeNewtabBtn.classList.add('hidden');
+          ytIframeOpenHubBtn.classList.add('hidden');
+        }
+
+        document.title = `${activeVideo.title} — StreamView`;
+        videoIdBadge.textContent = isPersonal ? 'Your Video' : `#${activeVideo.id}`;
+        videoTitleEl.textContent = activeVideo.title;
+        videoDescriptionEl.textContent = activeVideo.description || activeVideo.subtitle || '';
+
+        if (hasBothModes) {
+          modeSwitcherContainer.classList.remove('hidden');
+          modeSwitcherContainer.classList.add('inline-flex');
+
+          if (activeMode === 'youtube') {
+            modeYoutubeBtn.className = 'px-3.5 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1.5 bg-zinc-800 text-white shadow';
+            modeCustomBtn.className = 'px-3.5 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1.5 text-zinc-400 hover:text-white';
+          } else {
+            modeCustomBtn.className = 'px-3.5 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1.5 bg-zinc-800 text-white shadow';
+            modeYoutubeBtn.className = 'px-3.5 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1.5 text-zinc-400 hover:text-white';
+          }
+        } else {
+          modeSwitcherContainer.classList.add('hidden');
+          modeSwitcherContainer.classList.remove('inline-flex');
+        }
+        if (activeMode === 'youtube' && hasYt) {
+          video.pause();
+          video.removeAttribute('src');
+          video.load();
+
+          customStage.classList.add('hidden');
+          youtubeStage.classList.remove('hidden');
+          resolutionBadge.classList.add('hidden');
+
+          sourceBadge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-red-400"></span> YouTube Embed`;
+          sourceBadge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-red-500/10 text-red-400 border border-red-500/20';
+
+          const embedUrl = `https://www.youtube.com/embed/${encodeURIComponent(activeVideo.youtubeId)}?rel=0&modestbranding=1`;
+          if (youtubeIframe.src !== embedUrl) {
+            youtubeIframe.src = embedUrl;
+          }
+        } else {
+          youtubeIframe.src = '';
+          youtubeStage.classList.add('hidden');
+          customStage.classList.remove('hidden');
+
+          const isUploadedFile = activeVideo.sourceType === 'upload';
+          sourceBadge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full ${isUploadedFile ? 'bg-indigo-400' : 'bg-blue-400'}"></span> ${isUploadedFile ? 'Uploaded File' : 'Custom Player'}`;
+          sourceBadge.className = isUploadedFile
+            ? 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-indigo-500/10 text-indigo-400 border border-indigo-500/20'
+            : 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-500/10 text-blue-400 border border-blue-500/20';
+
+          if (videoChanged || modeChanged || !video.src) {
+            if (isUploadedFile) {
+              const streamUrl = await resolveUploadStreamUrl(activeVideo);
+              if (streamUrl) {
+                loadCustomStream(streamUrl);
+              } else {
+                loadingOverlay.classList.add('hidden');
+                errorOverlay.classList.remove('hidden');
+                errorDescription.textContent = 'This uploaded file is no longer cached in browser storage. Please re-upload it in Your Videos.';
+              }
+            } else {
+              loadCustomStream(activeVideo.customUrl);
+            }
+          }
+        }
+
+        renderLibraryGrid();
+        renderYourVideosGrid();
+      }
+
+      function loadCustomStream(url) {
+        errorOverlay.classList.add('hidden');
+        loadingOverlay.classList.remove('hidden');
+        resolutionBadge.classList.add('hidden');
+        progressBar.style.width = '0%';
+        bufferedBar.style.width = '0%';
+        scrubberThumb.style.left = '0%';
+        currentTimeEl.textContent = '00:00';
+        totalDurationEl.textContent = '00:00';
+
+        fallbackExternalLink.href = url || '#';
+        video.src = url;
+        video.load();
+        updatePlayPauseUI();
+      }
+
+      function openNonIframeInNewTab() {
+        const hasYt = Boolean(activeVideo.youtubeId && activeVideo.youtubeId.trim());
+        const hasCustom = Boolean(activeVideo.customUrl && activeVideo.customUrl.trim());
+        const cleanHash = buildHashString(activeVideo.id, activeMode, false, hasYt && hasCustom);
+
+        const cleanBase = `${window.location.origin}${window.location.pathname}${window.location.search}`;
+        const targetUrl = `${cleanBase}${cleanHash}`;
+
+        const link = document.createElement('a');
+        link.href = targetUrl;
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+      }
+
+      function togglePlayPause() {
+        if (activeMode !== 'custom') return;
+        if (video.paused || video.ended) {
+          video.play().catch((err) => {
+            console.warn('Playback prevented or failed:', err);
+          });
+        } else {
+          video.pause();
+        }
+      }
+
+      function updatePlayPauseUI() {
+        if (video.paused || video.ended) {
+          iconPlay.classList.remove('hidden');
+          iconPause.classList.add('hidden');
+          centerPlayOverlay.classList.remove('opacity-0');
+          showControls();
+        } else {
+          iconPlay.classList.add('hidden');
+          iconPause.classList.remove('hidden');
+          centerPlayOverlay.classList.add('opacity-0');
+          scheduleHideControls();
+        }
+      }
+
+      function updateVolumeUI() {
+        const vol = video.muted ? 0 : video.volume;
+        volumeSlider.value = vol;
+
+        volHigh.classList.add('hidden');
+        volLow.classList.add('hidden');
+        volMute.classList.add('hidden');
+
+        if (vol === 0) {
+          volMute.classList.remove('hidden');
+        } else if (vol < 0.5) {
+          volLow.classList.remove('hidden');
+        } else {
+          volHigh.classList.remove('hidden');
+        }
+      }
+
+
+      function showControls() {
+        controlsBar.classList.remove('opacity-0', 'pointer-events-none');
+        controlsBar.classList.add('opacity-100');
+        playerContainer.style.cursor = 'default';
+        scheduleHideControls();
+      }
+
+      function scheduleHideControls() {
+        clearTimeout(hideControlsTimeout);
+        if (!video.paused && !isScrubbing && speedMenu.classList.contains('hidden')) {
+          hideControlsTimeout = setTimeout(() => {
+            controlsBar.classList.remove('opacity-100');
+            controlsBar.classList.add('opacity-0', 'pointer-events-none');
+            playerContainer.style.cursor = 'none';
+          }, 2600);
+        }
+      }
+
+      function getScrubPercentage(clientX) {
+        const rect = timelineContainer.getBoundingClientRect();
+        const pos = (clientX - rect.left) / rect.width;
+        return Math.max(0, Math.min(1, pos));
+      }
+
+      function handleScrubMove(clientX) {
+        const pct = getScrubPercentage(clientX);
+        progressBar.style.width = `${pct * 100}%`;
+        scrubberThumb.style.left = `${pct * 100}%`;
+        if (isFinite(video.duration)) {
+          const targetTime = pct * video.duration;
+          currentTimeEl.textContent = formatTime(targetTime);
+          if (isScrubbing) {
+            video.currentTime = targetTime;
+          }
+        }
+      }
+
+      video.addEventListener('loadedmetadata', () => {
+        loadingOverlay.classList.add('hidden');
+        totalDurationEl.textContent = formatTime(video.duration);
+        if (video.videoWidth && video.videoHeight) {
+          resolutionBadge.textContent = `${video.videoWidth}×${video.videoHeight}`;
+          resolutionBadge.classList.remove('hidden');
+        }
+      });
+
+      video.addEventListener('canplay', () => loadingOverlay.classList.add('hidden'));
+      video.addEventListener('waiting', () => loadingOverlay.classList.remove('hidden'));
+      video.addEventListener('playing', () => {
+        loadingOverlay.classList.add('hidden');
+        updatePlayPauseUI();
+      });
+
+      video.addEventListener('play', updatePlayPauseUI);
+      video.addEventListener('pause', updatePlayPauseUI);
+      video.addEventListener('ended', updatePlayPauseUI);
+
+      video.addEventListener('timeupdate', () => {
+        if (!isScrubbing && isFinite(video.duration) && video.duration > 0) {
+          const pct = (video.currentTime / video.duration) * 100;
+          progressBar.style.width = `${pct}%`;
+          scrubberThumb.style.left = `${pct}%`;
+          currentTimeEl.textContent = formatTime(video.currentTime);
+        }
+      });
+
+      video.addEventListener('progress', () => {
+        if (isFinite(video.duration) && video.duration > 0 && video.buffered.length > 0) {
+          const bufferedEnd = video.buffered.end(video.buffered.length - 1);
+          const pct = Math.min(100, (bufferedEnd / video.duration) * 100);
+          bufferedBar.style.width = `${pct}%`;
+        }
+      });
+
+      video.addEventListener('volumechange', updateVolumeUI);
+
+      video.addEventListener('error', () => {
+        if (!video.getAttribute('src')) return;
+        loadingOverlay.classList.add('hidden');
+        errorOverlay.classList.remove('hidden');
+        const errCode = video.error ? video.error.code : 0;
+        if (errCode === 4) {
+          errorDescription.textContent = 'This video format is unsupported or the remote server blocked direct streaming.';
+        } else if (errCode === 2) {
+          errorDescription.textContent = 'A network error interrupted the video stream. Please check your connection.';
+        } else {
+          errorDescription.textContent = 'The video could not be loaded. Try opening the link directly in a new tab.';
+        }
+      });
+
+      video.addEventListener('click', togglePlayPause);
+      playPauseBtn.addEventListener('click', togglePlayPause);
+      video.addEventListener('dblclick', toggleFullscreen);
+
+      iframeNewtabBtn.addEventListener('click', openNonIframeInNewTab);
+      ytIframeOpenHubBtn.addEventListener('click', openNonIframeInNewTab);
+
+    
+      openIframeViewBtn.addEventListener('click', () => {
+        const hasYt = Boolean(activeVideo.youtubeId && activeVideo.youtubeId.trim());
+        const hasCustom = Boolean(activeVideo.customUrl && activeVideo.customUrl.trim());
+        window.location.hash = buildHashString(activeVideo.id, activeMode, true, hasYt && hasCustom);
+      });
+
+     
+      modeYoutubeBtn.addEventListener('click', () => {
+        window.location.hash = `#${activeVideo.id}${isIframeView ? '?view=iframe' : ''}`;
+      });
+
+      modeCustomBtn.addEventListener('click', () => {
+        window.location.hash = `#${activeVideo.id}?mode=custom${isIframeView ? '&view=iframe' : ''}`;
+      });
+
+      rewindBtn.addEventListener('click', () => {
+        video.currentTime = Math.max(0, video.currentTime - 10);
+        showControls();
+      });
+
+      forwardBtn.addEventListener('click', () => {
+        if (isFinite(video.duration)) {
+          video.currentTime = Math.min(video.duration, video.currentTime + 10);
+        }
+        showControls();
+      });
+
+      muteBtn.addEventListener('click', () => {
+        video.muted = !video.muted;
+        if (!video.muted && video.volume === 0) {
+          video.volume = 0.5;
+        }
+        showControls();
+      });
+
+      volumeSlider.addEventListener('input', (e) => {
+        const val = parseFloat(e.target.value);
+        video.volume = val;
+        video.muted = val === 0;
+        showControls();
+      });
+
+      timelineContainer.addEventListener('mousedown', (e) => {
+        isScrubbing = true;
+        handleScrubMove(e.clientX);
+      });
+
+      window.addEventListener('mousemove', (e) => {
+        if (isScrubbing) {
+          handleScrubMove(e.clientX);
+        }
+      });
+
+      window.addEventListener('mouseup', () => {
+        if (isScrubbing) {
+          isScrubbing = false;
+          scheduleHideControls();
+        }
+      });
+
+      timelineContainer.addEventListener('touchstart', (e) => {
+        isScrubbing = true;
+        if (e.touches && e.touches[0]) {
+          handleScrubMove(e.touches[0].clientX);
+        }
+      }, { passive: true });
+
+      window.addEventListener('touchmove', (e) => {
+        if (isScrubbing && e.touches && e.touches[0]) {
+          handleScrubMove(e.touches[0].clientX);
+        }
+      }, { passive: true });
+
+      window.addEventListener('touchend', () => {
+        if (isScrubbing) {
+          isScrubbing = false;
+          scheduleHideControls();
+        }
+      });
+
+      timelineContainer.addEventListener('mousemove', (e) => {
+        const pct = getScrubPercentage(e.clientX);
+        const rect = timelineContainer.getBoundingClientRect();
+        hoverTooltip.style.left = `${pct * rect.width}px`;
+        if (isFinite(video.duration)) {
+          hoverTooltip.textContent = formatTime(pct * video.duration);
+          hoverTooltip.classList.remove('hidden');
+        }
+      });
+
+      timelineContainer.addEventListener('mouseleave', () => {
+        hoverTooltip.classList.add('hidden');
+      });
+
+      speedBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        speedMenu.classList.toggle('hidden');
+      });
+
+      speedOptions.forEach((opt) => {
+        opt.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const newSpeed = parseFloat(opt.dataset.speed);
+          video.playbackRate = newSpeed;
+          speedBtn.textContent = `${newSpeed}x`;
+          speedOptions.forEach((btn) => {
+            btn.className = 'speed-option w-full text-left px-3 py-1.5 text-xs text-zinc-300 hover:bg-white/10 hover:text-white transition';
+          });
+          opt.className = 'speed-option w-full text-left px-3 py-1.5 text-xs text-blue-400 font-semibold bg-blue-500/10 hover:bg-white/10 transition';
+          speedMenu.classList.add('hidden');
+          scheduleHideControls();
+        });
+      });
+
+      document.addEventListener('click', (e) => {
+        if (!speedBtn.contains(e.target) && !speedMenu.contains(e.target)) {
+          speedMenu.classList.add('hidden');
+        }
+      });
+
+      pipBtn.addEventListener('click', async () => {
+        try {
+          if (document.pictureInPictureElement) {
+            await document.exitPictureInPicture();
+          } else if (document.pictureInPictureEnabled && !video.disablePictureInPicture) {
+            await video.requestPictureInPicture();
+          } else {
+            showToast('Picture-in-Picture is not supported in this browser');
+          }
+        } catch (err) {
+          showToast('Unable to toggle Picture-in-Picture');
+        }
+      });
+
+      function toggleFullscreen() {
+        if (!document.fullscreenElement) {
+          playerContainer.requestFullscreen().catch(() => {
+            showToast('Fullscreen mode unavailable');
+          });
+        } else {
+          document.exitFullscreen().catch(() => {});
+        }
+      }
+
+      fullscreenBtn.addEventListener('click', toggleFullscreen);
+
+      document.addEventListener('fullscreenchange', () => {
+        const isFs = Boolean(document.fullscreenElement);
+        fsEnter.classList.toggle('hidden', isFs);
+        fsExit.classList.toggle('hidden', !isFs);
+      });
+
+      playerContainer.addEventListener('mousemove', showControls);
+      playerContainer.addEventListener('touchstart', showControls, { passive: true });
+
+      retryBtn.addEventListener('click', async () => {
+        if (!activeVideo) return;
+        if (activeVideo.sourceType === 'upload') {
+          const streamUrl = await resolveUploadStreamUrl(activeVideo);
+          if (streamUrl) loadCustomStream(streamUrl);
+        } else if (activeVideo.customUrl) {
+          loadCustomStream(activeVideo.customUrl);
+        }
+      });
+
+      
+      function setPersonalFormType(type) {
+        personalFormType = type;
+
+        const activeBtnClass = 'px-4 py-1.5 rounded-lg text-xs font-semibold transition bg-zinc-800 text-white shadow';
+        const inactiveBtnClass = 'px-4 py-1.5 rounded-lg text-xs font-semibold transition text-zinc-400 hover:text-white';
+
+        personalTypeYoutubeBtn.className = type === 'youtube' ? activeBtnClass : inactiveBtnClass;
+        personalTypeCustomBtn.className = type === 'custom' ? activeBtnClass : inactiveBtnClass;
+        personalTypeUploadBtn.className = type === 'upload' ? activeBtnClass : inactiveBtnClass;
+
+        personalInputYoutubeGroup.classList.toggle('hidden', type !== 'youtube');
+        personalInputCustomGroup.classList.toggle('hidden', type !== 'custom');
+        personalInputUploadGroup.classList.toggle('hidden', type !== 'upload');
+      }
+
+      personalTypeYoutubeBtn.addEventListener('click', () => setPersonalFormType('youtube'));
+      personalTypeCustomBtn.addEventListener('click', () => setPersonalFormType('custom'));
+      personalTypeUploadBtn.addEventListener('click', () => setPersonalFormType('upload'));
+
+      toggleAddPersonalBtn.addEventListener('click', () => {
+        addPersonalPanel.classList.toggle('hidden');
+      });
+
+      cancelAddPersonalBtn.addEventListener('click', () => {
+        addPersonalPanel.classList.add('hidden');
+        addPersonalForm.reset();
+        selectedUploadFile = null;
+        personalUploadFilename.textContent = 'Choose or drop a video file...';
+      });
+
+      personalUploadInput.addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (file) {
+          selectedUploadFile = file;
+          personalUploadFilename.textContent = file.name;
+          if (!personalTitleInput.value.trim()) {
+            personalTitleInput.value = file.name.replace(/\.[^/.]+$/, '');
+          }
+        }
+      });
+
+      personalDropzone.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        personalDropzone.classList.add('border-indigo-500');
+      });
+
+      personalDropzone.addEventListener('dragleave', () => {
+        personalDropzone.classList.remove('border-indigo-500');
+      });
+
+      personalDropzone.addEventListener('drop', (e) => {
+        e.preventDefault();
+        personalDropzone.classList.remove('border-indigo-500');
+        const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+        if (file) {
+          selectedUploadFile = file;
+          personalUploadFilename.textContent = file.name;
+          if (!personalTitleInput.value.trim()) {
+            personalTitleInput.value = file.name.replace(/\.[^/.]+$/, '');
+          }
+        }
+      });
+
+      addPersonalForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const customTitle = personalTitleInput.value.trim();
+        const newId = `u-${Date.now()}`;
+
+        if (personalFormType === 'youtube') {
+          const ytId = extractYouTubeId(personalYoutubeInput.value);
+          if (!ytId) {
+            showToast('Please enter a valid YouTube URL or 11-character ID');
+            return;
+          }
+          const entry = {
+            id: newId,
+            sourceType: 'youtube',
+            title: customTitle || `YouTube Video (${ytId})`,
+            subtitle: `youtube.com/watch?v=${ytId}`,
+            description: 'Added to Your Videos (YouTube Embed)',
+            youtubeId: ytId,
+            customUrl: null
+          };
+          personalVideos.unshift(entry);
+          savePersonalVideosToStorage();
+          showToast('Added YouTube video to Your Videos');
+        } else if (personalFormType === 'custom') {
+          const rawUrl = personalCustomInput.value.trim();
+          if (!rawUrl) {
+            showToast('Please enter a direct video URL');
+            return;
+          }
+          const entry = {
+            id: newId,
+            sourceType: 'custom',
+            title: customTitle || `Custom Video #${personalVideos.length + 1}`,
+            subtitle: rawUrl,
+            description: 'Added to Your Videos (Custom URL)',
+            youtubeId: null,
+            customUrl: rawUrl
+          };
+          personalVideos.unshift(entry);
+          savePersonalVideosToStorage();
+          showToast('Added Custom video to Your Videos');
+        } else if (personalFormType === 'upload') {
+          if (!selectedUploadFile) {
+            showToast('Please select a video file to upload');
+            return;
+          }
+          const file = selectedUploadFile;
+          const objUrl = URL.createObjectURL(file);
+          uploadObjectUrls.set(newId, objUrl);
+          await saveUploadedBlob(newId, file);
+
+          const sizeMB = (file.size / (1024 * 1024)).toFixed(1);
+          const entry = {
+            id: newId,
+            sourceType: 'upload',
+            title: customTitle || file.name.replace(/\.[^/.]+$/, ''),
+            subtitle: `${file.name} (${sizeMB} MB)`,
+            description: `Uploaded local file: ${file.name}`,
+            youtubeId: null,
+            customUrl: null
+          };
+          personalVideos.unshift(entry);
+          savePersonalVideosToStorage();
+          showToast(`Uploaded "${entry.title}" to Your Videos`);
+        }
+
+        addPersonalForm.reset();
+        selectedUploadFile = null;
+        personalUploadFilename.textContent = 'Choose or drop a video file...';
+        addPersonalPanel.classList.add('hidden');
+        renderYourVideosGrid();
+        window.location.hash = `#${newId}`;
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      });
+
+      copyLinkBtn.addEventListener('click', () => {
+        const hasYt = Boolean(activeVideo.youtubeId && activeVideo.youtubeId.trim());
+        const hasCustom = Boolean(activeVideo.customUrl && activeVideo.customUrl.trim());
+        const shareHash = buildHashString(activeVideo.id, activeMode, false, hasYt && hasCustom);
+        const shareUrl = `${window.location.href.split('#')[0]}${shareHash}`;
+
+        clipboardHelper.value = shareUrl;
+        clipboardHelper.select();
+        clipboardHelper.setSelectionRange(0, 99999);
+        try {
+          document.execCommand('copy');
+          showToast(`Copied link (${shareHash})`);
+        } catch (err) {
+          showToast('Unable to copy link');
+        }
+      });
+
+      document.addEventListener('keydown', (e) => {
+        if (['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName)) return;
+        if (activeMode !== 'custom') return;
+
+        switch (e.code) {
+          case 'Space':
+            e.preventDefault();
+            togglePlayPause();
+            break;
+          case 'ArrowLeft':
+            e.preventDefault();
+            video.currentTime = Math.max(0, video.currentTime - 10);
+            showControls();
+            break;
+          case 'ArrowRight':
+            e.preventDefault();
+            if (isFinite(video.duration)) {
+              video.currentTime = Math.min(video.duration, video.currentTime + 10);
+            }
+            showControls();
+            break;
+          case 'KeyM':
+            video.muted = !video.muted;
+            showControls();
+            break;
+          case 'KeyF':
+            toggleFullscreen();
+            break;
+        }
+      });
+
+      toggleShortcutsBtn.addEventListener('click', () => shortcutsPanel.classList.toggle('hidden'));
+      closeShortcutsBtn.addEventListener('click', () => shortcutsPanel.classList.add('hidden'));
+
+      
+      window.addEventListener('hashchange', applyRouteState);
+
+      loadPersonalVideosFromStorage();
+      if (!window.location.hash) {
+        history.replaceState(null, '', '#00001');
+      }
+      applyRouteState();
+    });
+  </script>
+</body>
+</html>
